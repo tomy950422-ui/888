@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大鯨老虎機 - 低返還率版</title>
+<style>
+:root{
+  --bg:#0b0b0d;
+  --panel:#0f0f11;
+  --gold:#d4af37;
+  --muted:#bfb7a0;
+  --accent:#e6c86b;
+}
+html,body{height:100%;margin:0;font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Noto Sans TC", Arial; background:linear-gradient(180deg,#050507 0%, #0b0b0d 100%); color:#fff;}
+.wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;}
+.title{font-size:22px;letter-spacing:1px;margin-bottom:8px;color:var(--gold);font-weight:700}
+.subtitle{color:var(--muted);margin-bottom:18px}
+.machine{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.15));border:1px solid rgba(212,175,55,0.12);padding:18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.6);width:100%;max-width:560px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--gold),#f7e7a6);display:flex;align-items:center;justify-content:center;font-size:26px;color:#111;font-weight:800}
+.controls{display:flex;gap:10px;align-items:center}
+input[type=number]{width:100px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#fff}
+button{background:linear-gradient(180deg,var(--gold),#e6c86b);border:none;padding:10px 14px;border-radius:8px;font-weight:700;color:#0b0b0d;cursor:pointer;box-shadow:0 6px 14px rgba(214,175,55,0.16)}
+button:disabled{opacity:0.5;cursor:default}
+.reels{display:flex;gap:12px;justify-content:center;padding:18px 10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:10px;border:1px solid rgba(212,175,55,0.06)}
+.reel{display:flex;flex-direction:column;justify-content:space-between;width:64px;height:192px;border-radius:8px;background:linear-gradient(180deg,#0a0a0a,#161616);border:1px solid rgba(255,255,255,0.03);box-shadow:inset 0 -6px 18px rgba(0,0,0,0.6);}
+.reel div{text-align:center;font-size:48px;}
+.info{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted)}
+.balance{font-size:18px;color:var(--gold);font-weight:700}
+.msg{margin-top:12px;padding:10px;border-radius:8px;background:linear-gradient(180deg, rgba(212,175,55,0.03), rgba(255,255,255,0.01));color:var(--muted);font-size:14px}
+.result{margin-top:10px;font-weight:800;color:var(--accent)}
+.footer{margin-top:14px;color:rgba(255,255,255,0.12);font-size:12px;text-align:center}
+@media(max-width:480px){
+  .reel{width:48px;height:144px}
+  .reel div{font-size:32px}
+  input[type=number]{width:72px}
+  .machine{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="machine" role="application" aria-label="大鯨老虎機">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">🐋</div>
+        <div>
+          <div class="title">大鯨老虎機</div>
+          <div class="subtitle">低返還率版 / 三列五軸</div>
+        </div>
+      </div>
+      <div class="controls" aria-hidden="false">
+        押注： <input id="bet" type="number" value="10" min="1" step="1" />
+        <button id="spinBtn">旋轉</button>
+      </div>
+    </div>
+
+    <div class="reels" id="reels">
+      <div class="reel"><div>🍒</div><div>⭐</div><div>7️⃣</div></div>
+      <div class="reel"><div>💎</div><div>🥚</div><div>⭐</div></div>
+      <div class="reel"><div>🍒</div><div>🍋</div><div>🔔</div></div>
+      <div class="reel"><div>🍊</div><div>🥚</div><div>💎</div></div>
+      <div class="reel"><div>⭐</div><div>🍒</div><div>7️⃣</div></div>
+    </div>
+
+    <div class="info">
+      <div>目前金額： <span class="balance" id="balance">500</span></div>
+      <div>遊戲版本：低返還率三列五軸</div>
+    </div>
+
+    <div class="msg" id="msg">
+      提示：這是低中獎率娛樂版。按「旋轉」開始。
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="footer">純娛樂，不涉及真金流。建議用 Chrome / Safari 打開。</div>
+  </div>
+</div>
+
+<script>
+(function(){
+const SYMBOLS = ["🥚","7️⃣","💎","⭐","🍒","🍋","🍊","🔔"];
+const SYMBOL_WEIGHT = {"7️⃣":1,"💎":2,"🔔":3,"🥚":4,"⭐":6,"🍒":8,"🍋":10,"🍊":10}; // 低中獎率
+const SYMBOL_RATE = {"7️⃣":12,"💎":5,"🔔":3,"🥚":3,"⭐":2,"🍒":1,"🍋":1,"🍊":1}; // 賠率
+const WIN_MULTIPLIER = 0.1; // 整體倍率，低返還率
+const NUM_REELS=5, NUM_ROWS=3;
+const reelsEls = [];
+for(let c=0;c<NUM_REELS;c++){
+  reelsEls[c] = document.querySelectorAll(`#reels .reel:nth-child(${c+1}) div`);
+}
+const balanceEl = document.getElementById('balance');
+const betInput = document.getElementById('bet');
+const spinBtn = document.getElementById('spinBtn');
+const resultEl = document.getElementById('result');
+const msgEl = document.getElementById('msg');
+let balance = 500;
+balanceEl.textContent = balance;
+
+// 產生符號池
+const weightedPool = [];
+SYMBOLS.forEach(s=>{
+  const w = SYMBOL_WEIGHT[s]||1;
+  for(let i=0;i<w;i++) weightedPool.push(s);
+});
+
+function randSymbol(){ return weightedPool[Math.floor(Math.random()*weightedPool.length)]; }
+
+function randReels(){
+  const final = [];
+  for(let c=0;c<NUM_REELS;c++){
+    const col = [];
+    for(let r=0;r<NUM_ROWS;r++){
+      col.push(randSymbol());
+    }
+    final.push(col);
+  }
+  return final;
+}
+
+// 評分函數（低中獎率）
+function evaluate(reels){
+  let totalWin=0, text='';
+  for(let r=0;r<NUM_ROWS;r++){
+    const rowSymbols = [];
+    for(let c=0;c<NUM_REELS;c++) rowSymbols.push(reels[c][r]);
+    const counts={};
+    rowSymbols.forEach(s=>counts[s]=(counts[s]||0)+1);
+    const max = Math.max(...Object.values(counts));
+    if(max===3){ // 只給 3 連中獎
+      const mainSymbol = Object.keys(counts).reduce((a,b)=>counts[a]>counts[b]?a:b);
+      totalWin += SYMBOL_RATE[mainSymbol]*max;
+      text += `第${r+1}列中獎 ${max}個${mainSymbol}！\n`;
+    }
+  }
+  return {m: totalWin, text};
+}
+
+function spinAnimation(finalSymbols, onFinish){
+  let counters = Array(NUM_REELS).fill(0);
+  const stops = Array(NUM_REELS).fill(0).map((_,i)=>Math.floor(Math.random()*20)+20+i*4);
+  const interval = setInterval(()=>{
+    for(let c=0;c<NUM_REELS;c++){
+      for(let r=0;r<NUM_ROWS;r++){
+        if(counters[c]<stops[c]){
+          reelsEls[c][r].textContent = randSymbol();
+        } else {
+          reelsEls[c][r].textContent = finalSymbols[c][r];
+        }
+      }
+      counters[c]++;
+    }
+    if(counters.every((v,i)=>v>=stops[i])){
+      clearInterval(interval);
+      onFinish();
+    }
+  },40);
+}
+
+spinBtn.addEventListener('click', ()=>{
+  let bet = parseInt(betInput.value,10);
+  if(isNaN(bet)||bet<=0){ alert('請輸入有效押注'); return; }
+  if(bet>balance){ alert('押注超過餘額'); return; }
+  balance -= bet;
+  balanceEl.textContent = balance;
+  spinBtn.disabled = true;
+  resultEl.textContent='轉動中…';
+  msgEl.style.opacity='0.8';
+
+  const final = randReels();
+  spinAnimation(final, ()=>{
+    const evalr = evaluate(final);
+    const win = bet*evalr.m*WIN_MULTIPLIER;
+    if(evalr.m>0){
+      balance += win;
+      resultEl.textContent = `${evalr.text} 贏得 ${win} 金。符號：${final.flat().join(' ')}`;
+    } else {
+      resultEl.textContent = `未中。符號：${final.flat().join(' ')}`;
+    }
+    balanceEl.textContent = balance;
+    spinBtn.disabled=false;
+    if(balance<=0){
+      resultEl.textContent+=' 你的金額已歸零，遊戲結束。';
+      spinBtn.disabled=true;
+    }
+  });
+});
+
+document.addEventListener('keydown',(e)=>{if(e.code==='Space'){e.preventDefault();if(!spinBtn.disabled) spinBtn.click();}});
+})();
+</script>
+</body>
+</html>
